@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LootDeals | Game Tracker</title>
+
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #0f172a;
+            --bg-card: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-blue: #38bdf8;
+            --accent-green: #4ade80;
+            --accent-red: #fb7185;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            letter-spacing: -0.01em;
+        }
+
+        .header-title { color: white; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+        .subtitle { color: var(--text-muted); font-size: 1.05rem; }
+
+        .search-container input {
+            background-color: var(--bg-card) !important;
+            border: 2px solid #334155 !important;
+            color: var(--text-main) !important;
+            border-radius: 12px;
+            padding: 15px 20px;
+        }
+
+        .search-container input::placeholder {
+            color: #cbd5e1 !important;
+            opacity: 1;
+        }
+
+        .search-results {
+            position: absolute;
+            z-index: 1000;
+            width: 100%;
+            background: #1e293b;
+            border: 1px solid #334155;
+            max-height: 400px;
+            overflow-y: auto;
+            display: none;
+            border-radius: 12px;
+            margin-top: 8px;
+        }
+        .search-item {
+            padding: 14px;
+            cursor: pointer;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            align-items: center;
+        }
+        .search-item:hover { background: #334155; }
+
+        .trending-card {
+            background-color: var(--bg-card);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+        .trending-card:hover { transform: translateY(-5px); }
+        .trending-img { width: 100%; height: 140px; object-fit: cover; border-bottom: 1px solid #334155;}
+
+        .main-card {
+            background-color: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid #334155;
+            overflow: hidden;
+        }
+        .table thead th {
+            background-color: rgba(0,0,0,0.1);
+            color: var(--accent-blue);
+            padding: 15px 20px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid #334155;
+        }
+        .table tbody td {
+            padding: 15px 20px;
+            border-bottom: 1px solid #334155;
+            color: var(--text-main);
+            vertical-align: middle;
+        }
+
+        .current-price { color: var(--accent-green); font-weight: 700; font-size: 1.1rem; }
+        del { color: #64748b !important; margin-right: 8px; }
+
+        .game-title-custom { color: #64748b !important; font-weight: 600; font-size: 1.05rem; }
+        .store-label { color: #64748b !important; font-size: 0.85rem; font-weight: 500; }
+
+        .btn-action {
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-visit { background: rgba(56, 189, 248, 0.1); color: var(--accent-blue); border: 1px solid rgba(56, 189, 248, 0.2); }
+        .btn-remove { background: rgba(251, 113, 133, 0.1); color: var(--accent-red); border: 1px solid rgba(251, 113, 133, 0.2); }
+
+        @media (max-width: 768px) {
+            .table thead { display: none; }
+            .table tr { display: block; background: var(--bg-card); margin-bottom: 10px; border-radius: 10px; }
+            .table td { display: flex; justify-content: space-between; border: none !important; }
+        }
+    </style>
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+<div class="container py-5 flex-grow-1">
+    <div class="text-center mb-5">
+        <h1 class="display-5 fw-bold header-title mb-2">🎮 LootDeals | Game Tracker</h1>
+        <p class="subtitle">Smart price tracking for the global gaming community (EU Prices)</p>
+    </div>
+
+    <div class="row justify-content-center mb-5">
+        <div class="col-md-8 search-container position-relative">
+            <label class="form-label fw-semibold mb-2" style="color: var(--accent-blue); font-size: 0.85rem; text-transform: uppercase;">Search & Add Game</label>
+            <input type="text" id="steamSearch" class="form-control form-control-lg" placeholder="Type the name of the game (e.g. Hades 2)..." autocomplete="off">
+            <div id="results" class="search-results"></div>
+        </div>
+    </div>
+
+    <div class="mb-5">
+        <h2 class="h5 fw-bold text-white mb-3">🚀 Trending Deals (Global)</h2>
+        <div class="row" id="trendingContainer">
+            <div class="col-12 text-center" id="trendingLoader">
+                <span style="color: var(--text-muted); font-size: 0.9rem;">Fetching live AAA deals...</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="h4 fw-bold mb-0">🔥 My Watchlist</h2>
+        <span class="badge bg-dark px-3 py-2 rounded-3" th:text="${deals.size() + ' GAMES'}"></span>
+    </div>
+
+    <div class="main-card table-responsive mb-5">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Game</th>
+                <th>Store</th>
+                <th>Price</th>
+                <th>Discount</th>
+                <th class="text-center">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="deal : ${deals}">
+                <td>
+                    <div class="d-flex align-items-center">
+                        <img th:src="${deal.game.imageUrl}" style="width: 50px; height: 24px; object-fit: cover; border-radius: 4px; margin-right: 15px; border: 1px solid #475569;">
+                        <span class="game-title-custom" th:text="${deal.game.title}"></span>
+                    </div>
+                </td>
+                <td>
+                    <span class="store-label" th:text="${deal.storeName}">Store</span>
+                </td>
+                <td>
+                    <div th:if="${deal.originalPrice > deal.currentPrice}">
+                        <del th:text="${deal.originalPrice + ' €'}"></del>
+                        <span class="current-price" th:text="${deal.currentPrice + ' €'}"></span>
+                    </div>
+                    <div th:unless="${deal.originalPrice > deal.currentPrice}">
+                        <span class="current-price" th:text="${deal.currentPrice + ' €'}"></span>
+                    </div>
+                </td>
+                <td>
+                    <span th:if="${deal.discountPercentage > 0}" class="badge bg-danger rounded-pill px-3" th:text="${'-' + deal.discountPercentage + '%'}"></span>
+                    <span th:unless="${deal.discountPercentage > 0}" style="color: #64748b; font-size: 0.85rem; font-weight: 600;">Full Price</span>
+                </td>
+                <td class="text-center">
+                    <a th:href="${deal.dealUrl}" target="_blank" class="btn-action btn-visit">Store</a>
+                    <button class="btn-action btn-remove ms-2" th:onclick="'deleteGame(' + ${deal.game.id} + ')'">Delete</button>
+                </td>
+            </tr>
+            <tr th:if="${deals.isEmpty()}">
+                <td colspan="5" class="text-center py-5 text-muted">Your watchlist is empty. Search above to add games!</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<footer class="mt-auto py-4 border-top" style="border-color: #334155!important; background-color: var(--bg-body);">
+    <div class="container text-center">
+        <div class="mb-3">
+            <a href="/privacy" class="btn btn-outline-info btn-sm px-4 py-2 me-2" style="border-radius: 8px; font-weight: 600;">🛡️ Privacy Policy</a>
+            <a href="/terms" class="btn btn-outline-info btn-sm px-4 py-2" style="border-radius: 8px; font-weight: 600;">📜 Terms of Service</a>
+        </div>
+        <p class="disclosure-text mb-1" style="color: #64748b; font-size: 0.85rem;">Pricing via IsThereAnyDeal (EU) & CheapShark (Global).</p>
+        <p class="small text-muted mb-0">© 2026 LootDeals. All rights reserved.</p>
+    </div>
+</footer>
+
+<script>
+    const searchInput = document.getElementById('steamSearch');
+    const resultsDiv = document.getElementById('results');
+
+    // 1. Trending Deals
+    function loadTrendingDeals() {
+        const container = document.getElementById('trendingContainer');
+
+        fetch('https://www.cheapshark.com/api/1.0/deals?pageSize=100')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('trendingLoader').style.display = 'none';
+                container.innerHTML = '<div id="topRow" class="row w-100 mx-0"></div>';
+                const topRow = document.getElementById('topRow');
+
+                const allVipGames = ["Grand Theft Auto", "Red Dead Redemption", "Cyberpunk", "Elden Ring", "Hogwarts Legacy", "God of War", "Spider-Man", "Witcher", "Doom", "Resident Evil", "Horizon", "Starfield", "Fallout", "Helldivers", "Persona", "Assassin's Creed", "Tekken", "Mortal Kombat", "Final Fantasy", "The Last of Us", "Ghost of Tsushima", "Baldur's Gate", "Diablo", "Dragon's Dogma", "Call of Duty"];
+
+                let seenTitles = new Set();
+                let vipGames = [];
+                let aaaFallbackGames = [];
+
+                data.forEach(item => {
+                    const title = item.title || "";
+                    if (!seenTitles.has(title)) {
+                        seenTitles.add(title);
+
+                        const isVip = allVipGames.some(vip => title.toLowerCase().includes(vip.toLowerCase()));
+                        const isAAA = parseFloat(item.normalPrice) >= 39.99;
+
+                        if (isVip) {
+                            item.isVip = true;
+                            vipGames.push(item);
+                        } else if (isAAA) {
+                            item.isVip = false;
+                            aaaFallbackGames.push(item);
+                        }
+                    }
+                });
+
+                vipGames.sort((a, b) => parseFloat(b.savings) - parseFloat(a.savings));
+                aaaFallbackGames.sort((a, b) => parseFloat(b.savings) - parseFloat(a.savings));
+
+                const finalGames = [...vipGames, ...aaaFallbackGames].slice(0, 8);
+
+                finalGames.forEach(item => {
+                    const savings = Math.round(item.savings);
+                    let tagClass, tagText, discountBadge;
+
+                    if (savings < 15) {
+                        tagClass = "bg-info text-dark";
+                        tagText = "⭐ Popular";
+                        discountBadge = `<span class="badge bg-secondary">Full Price</span>`;
+                        item.salePrice = item.normalPrice;
+                    } else if (item.isVip) {
+                        tagClass = "bg-warning text-dark";
+                        tagText = "🔥 VIP Deal";
+                        discountBadge = `<span class="badge bg-danger">-${savings}%</span>`;
+                    } else {
+                        tagClass = "bg-primary text-white";
+                        tagText = "✨ Top Deal";
+                        discountBadge = `<span class="badge bg-danger">-${savings}%</span>`;
+                    }
+
+                    const card = document.createElement('div');
+                    card.className = 'col-md-3 col-6 mb-4';
+                    card.innerHTML = `
+                        <div class="trending-card h-100" onclick="window.open('https://www.cheapshark.com/redirect?dealID=${item.dealID}', '_blank')">
+                            <img src="${item.thumb}" class="trending-img" alt="${item.title}">
+                            <div class="p-3">
+                                <span class="badge ${tagClass} mb-2" style="font-size: 0.75rem;">${tagText}</span>
+                                <div class="text-truncate fw-bold mb-2" style="color: #ffffff!important; font-size: 0.95rem;">${item.title}</div>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="current-price">$${item.salePrice}</span>
+                                    ${discountBadge}
+                                </div>
+                            </div>
+                        </div>`;
+                    topRow.appendChild(card);
+                });
+            })
+            .catch(err => {
+                console.error("Trending Error:", err);
+                document.getElementById('trendingLoader').innerHTML = '<span class="text-danger">Failed to load deals.</span>';
+            });
+    }
+
+    // 2. Έξυπνη Αναζήτηση
+    searchInput.addEventListener('input', function() {
+        const query = this.value;
+        if (query.length < 3) { resultsDiv.style.display = 'none'; return; }
+
+        fetch('/api/aggregator/search?title=' + query)
+            .then(res => res.json())
+            .then(data => {
+                resultsDiv.innerHTML = '';
+
+                let gamesList = Array.isArray(data) ? data : (data.list || []);
+
+                if (gamesList.length > 0) {
+                    const popularFranchises = ["Grand Theft Auto", "Red Dead", "Cyberpunk", "Elden Ring", "Hogwarts", "God of War", "Spider-Man", "Witcher", "Doom", "Resident Evil", "Horizon", "Starfield", "Fallout", "Assassin's Creed", "Tekken", "Mortal Kombat", "Final Fantasy", "The Last of Us", "Ghost of Tsushima", "Call of Duty", "Batman", "Tomb Raider", "Uncharted", "Dark Souls", "Borderlands", "Mass Effect"];
+
+                    gamesList.sort((a, b) => {
+                        const queryLower = query.toLowerCase();
+                        const aTitle = a.title ? a.title.toLowerCase() : "";
+                        const bTitle = b.title ? b.title.toLowerCase() : "";
+
+                        const aExact = aTitle === queryLower;
+                        const bExact = bTitle === queryLower;
+                        if (aExact && !bExact) return -1;
+                        if (!aExact && bExact) return 1;
+
+                        const aPopular = popularFranchises.some(pop => aTitle.includes(pop.toLowerCase()));
+                        const bPopular = popularFranchises.some(pop => bTitle.includes(pop.toLowerCase()));
+                        if (aPopular && !bPopular) return -1;
+                        if (!aPopular && bPopular) return 1;
+
+                        return (a.title || "").length - (b.title || "").length;
+                    });
+
+                    gamesList.slice(0, 6).forEach(item => {
+                        const div = document.createElement('div');
+                        div.className = 'search-item';
+                        div.innerHTML = `
+                            <div style="width: 40px; height: 40px; background: #334155; border-radius: 6px; margin-right: 15px; display: flex; align-items: center; justify-content: center;">🎮</div>
+                            <div>
+                                <div class="fw-bold text-white">${item.title}</div>
+                                <small style="color: var(--text-muted); font-size: 0.7rem;">Click to track EU prices</small>
+                            </div>
+                        `;
+                        div.onclick = () => selectGame(item);
+                        resultsDiv.appendChild(div);
+                    });
+                    resultsDiv.style.display = 'block';
+                }
+            })
+            .catch(err => console.error("Search error:", err));
+    });
+
+    // 3. Επιλογή Παιχνιδιού (Η Διόρθωση του "Μυστηρίου" του GTA)
+    function selectGame(item) {
+        searchInput.value = "Scanning stores for " + item.title + "...";
+        resultsDiv.style.display = 'none';
+
+        // Ζητάμε τα ΑΚΡΙΒΗ παιχνίδια από το CheapShark (όχι γενικά deals) για να βρούμε το σωστό!
+        fetch('https://www.cheapshark.com/api/1.0/games?title=' + encodeURIComponent(item.title))
+            .then(csRes => csRes.json())
+            .then(csData => {
+
+                let thumbUrl = 'https://images.unsplash.com/photo-1552820728-8b83bb6b773f?auto=format&fit=crop&w=200&q=80';
+                let csDealID = null;
+
+                // Πιο αυστηρό ταίριασμα: Ψάχνει το ακριβές όνομα του παιχνιδιού
+                if (csData && csData.length > 0) {
+                    let exactGame = csData.find(g => g.external && g.external.toLowerCase() === item.title.toLowerCase());
+                    // Αν δεν βρει ακριβές match, ας πάρει το πρώτο της λίστας
+                    if (!exactGame) exactGame = csData[0];
+
+                    thumbUrl = exactGame.thumb;
+                    csDealID = exactGame.cheapestDealID;
+                }
+
+                // Τώρα ρωτάμε το ITAD (Το κύριο σύστημά μας για Ευρώ)
+                fetch('/api/aggregator/prices?id=' + item.id)
+                    .then(res => res.json())
+                    .then(itadData => {
+                        let deals = (itadData && itadData.length > 0 && itadData[0].deals) ? itadData[0].deals : [];
+
+                        // ΑΝ ΒΡΗΚΕ ΠΡΟΣΦΟΡΕΣ ΣΤΗΝ ΕΥΡΩΠΗ
+                        if (deals.length > 0) {
+
+                            // ---- ΣΥΣΤΗΜΑ ΠΡΟΤΕΡΑΙΟΤΗΤΑΣ ΚΑΤΑΣΤΗΜΑΤΩΝ ----
+                            const preferredStores = ["steam", "epic", "gog", "greenmangaming", "fanatical", "humble"];
+
+                            deals.sort((a, b) => {
+                                if (a.price.amount !== b.price.amount) return a.price.amount - b.price.amount;
+
+                                const aName = (a.shop && a.shop.name) ? a.shop.name.toLowerCase() : "";
+                                const bName = (b.shop && b.shop.name) ? b.shop.name.toLowerCase() : "";
+
+                                const aRank = preferredStores.findIndex(s => aName.includes(s));
+                                const bRank = preferredStores.findIndex(s => bName.includes(s));
+
+                                const finalARank = aRank !== -1 ? aRank : 999;
+                                const finalBRank = bRank !== -1 ? bRank : 999;
+
+                                return finalARank - finalBRank;
+                            });
+
+                            const bestDeal = deals[0];
+                            saveGame(item.id, item.title, thumbUrl, bestDeal.price.amount, bestDeal.regular.amount, bestDeal.cut, bestDeal.shop ? bestDeal.shop.name : 'Store', bestDeal.url);
+                        }
+                        // ΑΝ ΤΟ ITAD ΔΕΝ ΒΡΗΚΕ (π.χ. GTA 5), Ρωτάμε το CheapShark για την αρχική τιμή
+                        else if (csDealID) {
+                            fetch('https://www.cheapshark.com/api/1.0/deals?id=' + csDealID)
+                                .then(dealRes => dealRes.json())
+                                .then(dealData => {
+                                    if(dealData && dealData.gameInfo) {
+                                        let sPrice = parseFloat(dealData.gameInfo.salePrice);
+                                        let rPrice = parseFloat(dealData.gameInfo.retailPrice);
+                                        let cut = rPrice > 0 ? Math.round(((rPrice - sPrice) / rPrice) * 100) : 0;
+                                        let dUrl = 'https://www.cheapshark.com/redirect?dealID=' + csDealID;
+
+                                        saveGame(item.id, item.title, thumbUrl, sPrice, rPrice, cut, "Global Listing", dUrl);
+                                    } else {
+                                        saveGame(item.id, item.title, thumbUrl, 0, 0, 0, "Unknown", "#");
+                                    }
+                                });
+                        }
+                        else {
+                            alert("Sorry, no pricing data available anywhere for this game.");
+                            searchInput.value = "";
+                        }
+                    })
+                    .catch(err => {
+                        console.error(err);
+                        alert("Error connecting to pricing server.");
+                        searchInput.value = "";
+                    });
+            });
+    }
+
+    // 4. Αποθήκευση στη Βάση Δεδομένων σου
+    function saveGame(id, title, thumb, sale, normal, cut, store, url) {
+        const payload = {
+            gameID: id,
+            title: title,
+            thumb: thumb,
+            salePrice: sale,
+            normalPrice: normal,
+            savings: cut,
+            storeName: store,
+            dealUrl: url
+        };
+
+        fetch('/api/games/add-from-aggregator', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        }).then(res => {
+            if (res.ok) location.reload();
+            else if (res.status === 409) {
+                alert("This game is already being tracked!");
+                document.getElementById('steamSearch').value = "";
+            }
+            else alert("System error while saving.");
+        });
+    }
+
+    function deleteGame(id) {
+        if (confirm("Are you sure you want to remove this game from your list?")) {
+            fetch('/api/games/' + id, { method: 'DELETE' }).then(() => location.reload());
+        }
+    }
+
+    loadTrendingDeals();
+    document.addEventListener('click', (e) => {
+        if (!resultsDiv.contains(e.target) && e.target !== searchInput) resultsDiv.style.display = 'none';
+    });
+</script>
+</body>
+</html>

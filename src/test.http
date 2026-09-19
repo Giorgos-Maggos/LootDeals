@@ -1,0 +1,9 @@
+POST http://localhost:8080/api/games
+Content-Type: application/json
+
+{
+  "title": "Hades",
+  "imageUrl": "test",
+  "genre": "Roguelike",
+  "platform": "PC"
+}
