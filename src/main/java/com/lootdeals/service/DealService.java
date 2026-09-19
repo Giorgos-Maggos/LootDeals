@@ -38,8 +38,8 @@ public class DealService {
     }
 
     /**
-     * Δημιουργεί ένα νέο Deal και αποθηκεύει το εξωτερικό ID του CheapShark
-     * για να μπορούμε να κάνουμε αυτόματες ενημερώσεις τιμών.
+     * Creates a new Deal and stores the external deal ID
+     * for automatic price updates.
      */
     @Transactional
     public Deal createDeal(DealRequestDTO dto) {
@@ -60,7 +60,7 @@ public class DealService {
     }
 
     /**
-     * Βοηθητική μέθοδος που υπολογίζει το ποσοστό έκπτωσης.
+     * Helper method to calculate the discount percentage.
      */
     public void updateDiscount(Deal deal) {
         double original = deal.getOriginalPrice();

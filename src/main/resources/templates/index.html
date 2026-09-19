@@ -296,7 +296,7 @@
             });
     }
 
-    // 2. Έξυπνη Αναζήτηση
+    // 2. Smart Search
     searchInput.addEventListener('input', function() {
         const query = this.value;
         if (query.length < 3) { resultsDiv.style.display = 'none'; return; }
@@ -348,12 +348,12 @@
             .catch(err => console.error("Search error:", err));
     });
 
-    // 3. Επιλογή Παιχνιδιού (Η Διόρθωση του "Μυστηρίου" του GTA)
+    // 3. Game Selection
     function selectGame(item) {
         searchInput.value = "Scanning stores for " + item.title + "...";
         resultsDiv.style.display = 'none';
 
-        // Ζητάμε τα ΑΚΡΙΒΗ παιχνίδια από το CheapShark (όχι γενικά deals) για να βρούμε το σωστό!
+        // Query exact games from CheapShark
         fetch('https://www.cheapshark.com/api/1.0/games?title=' + encodeURIComponent(item.title))
             .then(csRes => csRes.json())
             .then(csData => {
@@ -361,26 +361,26 @@
                 let thumbUrl = 'https://images.unsplash.com/photo-1552820728-8b83bb6b773f?auto=format&fit=crop&w=200&q=80';
                 let csDealID = null;
 
-                // Πιο αυστηρό ταίριασμα: Ψάχνει το ακριβές όνομα του παιχνιδιού
+                // Strict matching: Look for exact game title match
                 if (csData && csData.length > 0) {
                     let exactGame = csData.find(g => g.external && g.external.toLowerCase() === item.title.toLowerCase());
-                    // Αν δεν βρει ακριβές match, ας πάρει το πρώτο της λίστας
+                    // If no exact match found, pick the first entry
                     if (!exactGame) exactGame = csData[0];
 
                     thumbUrl = exactGame.thumb;
                     csDealID = exactGame.cheapestDealID;
                 }
 
-                // Τώρα ρωτάμε το ITAD (Το κύριο σύστημά μας για Ευρώ)
+                // Query ITAD (Main system for EU prices)
                 fetch('/api/aggregator/prices?id=' + item.id)
                     .then(res => res.json())
                     .then(itadData => {
                         let deals = (itadData && itadData.length > 0 && itadData[0].deals) ? itadData[0].deals : [];
 
-                        // ΑΝ ΒΡΗΚΕ ΠΡΟΣΦΟΡΕΣ ΣΤΗΝ ΕΥΡΩΠΗ
+                        // If deals were found in Europe
                         if (deals.length > 0) {
 
-                            // ---- ΣΥΣΤΗΜΑ ΠΡΟΤΕΡΑΙΟΤΗΤΑΣ ΚΑΤΑΣΤΗΜΑΤΩΝ ----
+                            // ---- STORE PRIORITY SYSTEM ----
                             const preferredStores = ["steam", "epic", "gog", "greenmangaming", "fanatical", "humble"];
 
                             deals.sort((a, b) => {
@@ -401,7 +401,7 @@
                             const bestDeal = deals[0];
                             saveGame(item.id, item.title, thumbUrl, bestDeal.price.amount, bestDeal.regular.amount, bestDeal.cut, bestDeal.shop ? bestDeal.shop.name : 'Store', bestDeal.url);
                         }
-                        // ΑΝ ΤΟ ITAD ΔΕΝ ΒΡΗΚΕ (π.χ. GTA 5), Ρωτάμε το CheapShark για την αρχική τιμή
+                        // If ITAD did not find pricing (e.g. GTA 5), query CheapShark for initial price
                         else if (csDealID) {
                             fetch('https://www.cheapshark.com/api/1.0/deals?id=' + csDealID)
                                 .then(dealRes => dealRes.json())
@@ -431,7 +431,7 @@
             });
     }
 
-    // 4. Αποθήκευση στη Βάση Δεδομένων σου
+    // 4. Save to Database
     function saveGame(id, title, thumb, sale, normal, cut, store, url) {
         const payload = {
             gameID: id,

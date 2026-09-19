@@ -15,17 +15,17 @@ public class WebController {
     }
 
     /**
-     * Σερβίρει την αρχική σελίδα (index.html) και φορτώνει τα deals από τη βάση.
+     * Serves the home page (index.html) and loads deals from the database.
      */
     @GetMapping("/")
     public String showHomePage(Model model) {
-        // Προσθήκη των αποθηκευμένων deals στο μοντέλο για το Thymeleaf
+        // Add saved deals to the Thymeleaf model
         model.addAttribute("deals", dealService.getAllDeals());
         return "index";
     }
 
     /**
-     * Σερβίρει τη σελίδα Privacy Policy (privacy.html).
+     * Serves the Privacy Policy page (privacy.html).
      */
     @GetMapping("/privacy")
     public String showPrivacyPage() {
@@ -33,7 +33,7 @@ public class WebController {
     }
 
     /**
-     * Σερβίρει τη σελίδα Terms of Service (terms.html).
+     * Serves the Terms of Service page (terms.html).
      */
     @GetMapping("/terms")
     public String showTermsPage() {

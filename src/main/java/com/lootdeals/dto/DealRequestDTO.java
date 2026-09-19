@@ -8,22 +8,21 @@ import lombok.Data;
 @Data
 public class DealRequestDTO {
 
-    @NotBlank(message = "Το όνομα του καταστήματος είναι υποχρεωτικό")
+    @NotBlank(message = "Store name is required")
     private String storeName;
 
-    @Min(value = 0, message = "Η τωρινή τιμή δεν μπορεί να είναι αρνητική")
+    @Min(value = 0, message = "Current price cannot be negative")
     private double currentPrice;
 
-    @Min(value = 0, message = "Η αρχική τιμή δεν μπορεί να είναι αρνητική")
+    @Min(value = 0, message = "Original price cannot be negative")
     private double originalPrice;
 
-    @NotBlank(message = "Το URL είναι υποχρεωτικό")
+    @NotBlank(message = "Deal URL is required")
     private String dealUrl;
 
-    @NotNull(message = "Το Game ID είναι υποχρεωτικό")
+    @NotNull(message = "Game ID is required")
     private Long gameId;
 
-    // ΠΡΟΣΘΗΚΗ: Το ID από το CheapShark για να ξέρουμε ποιο deal να ενημερώνουμε
-    @NotBlank(message = "Το External Deal ID είναι υποχρεωτικό για τις ενημερώσεις")
+    @NotBlank(message = "External Deal ID is required for price updates")
     private String externalDealId;
 }

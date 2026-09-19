@@ -6,6 +6,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface GameRepository extends JpaRepository<Game, Long> {
-    // Μέθοδος για να ελέγχουμε αν ένα παιχνίδι υπάρχει ήδη
+    // Check if a game already exists by its Steam App ID
     boolean existsBySteamAppId(String steamAppId);
 }

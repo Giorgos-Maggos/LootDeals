@@ -23,7 +23,7 @@ public class PriceUpdateService {
         this.aggregatorService = aggregatorService;
     }
 
-    @Scheduled(cron = "0 0 */6 * * *") // Τρέχει κάθε 6 ώρες
+    @Scheduled(cron = "0 0 */6 * * *") // Runs every 6 hours
     @Transactional
     public void updatePricesInBackground() {
         log.info("Starting automatic price update task");
